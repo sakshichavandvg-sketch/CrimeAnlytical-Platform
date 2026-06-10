@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import {
   Shield, AlertTriangle, TrendingUp, TrendingDown, Users, Globe,
   Network, Target, Eye, Zap, ArrowUpRight, ArrowDownRight,
-  Activity, BarChart3, PieChart as PieChartIcon, Clock,
+  Activity, BarChart3, PieChart as PieChartIcon, Clock, Brain,
 } from "lucide-react";
 import {
   Chart as ChartJS,
@@ -27,42 +27,40 @@ ChartJS.defaults.color = "#94a3b8";
 ChartJS.defaults.borderColor = "rgba(30, 41, 59, 0.5)";
 ChartJS.defaults.font.family = "Inter, system-ui, sans-serif";
 
-// KPI Data
-const kpiData = [
-  { label: "Total Crimes", value: 5000, change: 12.4, trend: "up" as const, icon: Shield, color: "#3b82f6", desc: "Last 24 months" },
-  { label: "Cyber Crimes", value: 912, change: 24.1, trend: "up" as const, icon: Globe, color: "#8b5cf6", desc: "Rising sharply" },
-  { label: "Theft Cases", value: 1247, change: -3.2, trend: "down" as const, icon: Eye, color: "#f59e0b", desc: "Slight decline" },
-  { label: "Fraud Cases", value: 743, change: 18.7, trend: "up" as const, icon: AlertTriangle, color: "#ec4899", desc: "Investment fraud surge" },
-  { label: "Assault Cases", value: 589, change: 5.1, trend: "up" as const, icon: Zap, color: "#ef4444", desc: "Moderate increase" },
-  { label: "Active Cases", value: 1823, change: 8.9, trend: "up" as const, icon: Activity, color: "#06b6d4", desc: "Under investigation" },
-  { label: "Repeat Offenders", value: 67, change: 15.2, trend: "up" as const, icon: Users, color: "#f97316", desc: "High risk tracked" },
-  { label: "Networks Detected", value: 5, change: 66.7, trend: "up" as const, icon: Network, color: "#a855f7", desc: "Active networks" },
-  { label: "Avg Risk Score", value: 48, change: 2.3, trend: "up" as const, icon: Target, color: "#22c55e", desc: "State average" },
-  { label: "Priority Alerts", value: alerts.filter(a => a.severity === 'critical' || a.severity === 'high').length, change: 40.0, trend: "up" as const, icon: AlertTriangle, color: "#dc2626", desc: "Action required" },
-];
-
-function AnimatedNumber({ value, duration = 1500 }: { value: number; duration?: number }) {
-  const [display, setDisplay] = useState(0);
-  const ref = useRef<number | null>(null);
-
-  useEffect(() => {
-    const start = performance.now();
-    const animate = (now: number) => {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.floor(eased * value));
-      if (progress < 1) ref.current = requestAnimationFrame(animate);
-    };
-    ref.current = requestAnimationFrame(animate);
-    return () => { if (ref.current) cancelAnimationFrame(ref.current); };
-  }, [value, duration]);
-
-  return <>{formatNumber(display)}</>;
-}
-
 export default function DashboardPage() {
   const crimesByType = getCrimesByType(crimeRecords);
+  
+  const avgRiskScore = Math.round(districts.reduce((sum, d) => sum + d.riskScore, 0) / districts.length);
+  const activeAlerts = alerts.filter(a => a.severity === 'critical' || a.severity === 'high').length;
 
+  const kpiData = [
+    { label: "Total Crimes", value: crimeRecords.length, change: 12.4, trend: "up" as const, icon: Shield, color: "#3b82f6", desc: "Generated dataset volume" },
+    { label: "Cyber Crimes", value: crimesByType['cybercrime'] || 0, change: 24.1, trend: "up" as const, icon: Globe, color: "#8b5cf6", desc: "Rising sharply" },
+    { label: "Theft Cases", value: crimesByType['theft'] || 0, change: -3.2, trend: "down" as const, icon: Eye, color: "#f59e0b", desc: "Slight decline" },
+    { label: "Assault Cases", value: crimesByType['assault'] || 0, change: 5.1, trend: "up" as const, icon: Zap, color: "#ef4444", desc: "Moderate increase" },
+    { label: "Networks Detected", value: 5, change: 66.7, trend: "up" as const, icon: Network, color: "#a855f7", desc: "Active networks" },
+    { label: "Avg Risk Score", value: avgRiskScore, change: 2.3, trend: "up" as const, icon: Target, color: "#22c55e", desc: "State average" },
+    { label: "Priority Alerts", value: activeAlerts, change: 40.0, trend: "up" as const, icon: AlertTriangle, color: "#dc2626", desc: "Action required" },
+  ];
+
+  function AnimatedNumber({ value, duration = 1500 }: { value: number; duration?: number }) {
+    const [display, setDisplay] = useState(0);
+    const ref = useRef<number | null>(null);
+
+    useEffect(() => {
+      const start = performance.now();
+      const animate = (now: number) => {
+        const progress = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        setDisplay(Math.floor(eased * value));
+        if (progress < 1) ref.current = requestAnimationFrame(animate);
+      };
+      ref.current = requestAnimationFrame(animate);
+      return () => { if (ref.current) cancelAnimationFrame(ref.current); };
+    }, [value, duration]);
+
+    return <>{formatNumber(display)}</>;
+  }
   // Crime trend chart data
   const trendData = {
     labels: monthlyTrends.map(t => t.month),
@@ -232,6 +230,23 @@ export default function DashboardPage() {
             <div className="text-[10px] text-muted-foreground/60 mt-0.5">{kpi.desc}</div>
           </div>
         ))}
+      </div>
+
+      {/* Intelligence Panel */}
+      <div className="glass-card p-5 border-l-4 border-l-primary">
+        <div className="flex items-start gap-4">
+          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+            <Brain className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-foreground">Command Center Intelligence Panel</h3>
+            <p className="text-xs text-muted-foreground mt-1">
+              AI analysis of latest data imports. State average risk score is <strong className="text-foreground">{avgRiskScore}</strong>.
+              <br />
+              <strong className="text-primary mt-1 inline-block">Emerging Threat Engine:</strong> {activeAlerts > 0 ? `${activeAlerts} priority patterns detected.` : "No critical threats detected."} Review priority alerts below for actionable intelligence on hotspots and anomalies.
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Charts Row 1: Trends + Distribution */}

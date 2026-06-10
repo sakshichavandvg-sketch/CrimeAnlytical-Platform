@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Network as NetworkIcon, Brain, Users, AlertTriangle, Shield, ChevronRight } from "lucide-react";
 import { cn, formatCurrency, getRiskBadgeClass } from "@/lib/utils";
 import { criminalNetworks, type CriminalNetwork, type NetworkNode, nodeTypeColors } from "@/data/criminal-networks";
+import { enrichNetworkWithAnalytics } from "@/lib/network-analytics";
 import dynamic from "next/dynamic";
 
 const NetworkGraph = dynamic(() => import("@/components/network/network-graph"), { ssr: false });
 
 export default function NetworksPage() {
-  const [selectedNetwork, setSelectedNetwork] = useState<CriminalNetwork>(criminalNetworks[0]);
+  const enrichedNetworks = useMemo(() => criminalNetworks.map(enrichNetworkWithAnalytics), []);
+  const [selectedNetwork, setSelectedNetwork] = useState<CriminalNetwork>(enrichedNetworks[0]);
   const [selectedNode, setSelectedNode] = useState<NetworkNode | null>(null);
 
   return (
@@ -24,10 +26,13 @@ export default function NetworksPage() {
           <p className="text-sm text-muted-foreground mt-1">
             Graph-based analysis of criminal organizations and their relationships
           </p>
+          <div className="mt-2 text-[10px] text-amber-500/80 max-w-xl">
+            Disclaimer: This module demonstrates graph intelligence capabilities using processed data and is designed for future integration with FIR, CDR, banking, and investigation systems.
+          </div>
         </div>
         <div className="flex items-center gap-2 text-xs">
           <span className="px-2.5 py-1 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 font-medium">
-            {criminalNetworks.length} Networks Detected
+            {enrichedNetworks.length} Networks Detected
           </span>
         </div>
       </div>
@@ -38,7 +43,7 @@ export default function NetworksPage() {
           <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-2">
             Detected Networks
           </h3>
-          {criminalNetworks.map(net => (
+          {enrichedNetworks.map(net => (
             <button
               key={net.id}
               onClick={() => { setSelectedNetwork(net); setSelectedNode(null); }}

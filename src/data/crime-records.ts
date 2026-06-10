@@ -1,5 +1,5 @@
-// CrimeVision AI — Synthetic Crime Records Dataset
-// ~5000 realistic crime records for Karnataka State
+import { districts } from './karnataka-districts';
+import districtCrimesData from './processed/district-crimes.json';
 
 export type CrimeType = 'theft' | 'cybercrime' | 'fraud' | 'assault' | 'burglary' | 'robbery' | 'murder' | 'kidnapping' | 'drug_offense' | 'domestic_violence';
 export type Severity = 'low' | 'medium' | 'high' | 'critical';
@@ -25,53 +25,6 @@ export interface CrimeRecord {
   value_involved?: number;
 }
 
-const crimeTypes: { type: CrimeType; subTypes: string[]; weight: number }[] = [
-  { type: 'theft', subTypes: ['Vehicle Theft', 'Mobile Theft', 'Chain Snatching', 'Pickpocketing', 'Shoplifting', 'ATM Theft'], weight: 25 },
-  { type: 'cybercrime', subTypes: ['Online Fraud', 'Phishing', 'Identity Theft', 'Ransomware', 'Social Media Crime', 'UPI Fraud', 'OTP Fraud', 'Crypto Scam'], weight: 18 },
-  { type: 'fraud', subTypes: ['Investment Fraud', 'Insurance Fraud', 'Bank Fraud', 'Real Estate Fraud', 'Cheating', 'Forgery'], weight: 15 },
-  { type: 'assault', subTypes: ['Physical Assault', 'Aggravated Assault', 'Road Rage', 'Eve Teasing', 'Communal Violence'], weight: 12 },
-  { type: 'burglary', subTypes: ['House Breaking', 'Office Break-in', 'Warehouse Theft', 'Temple Theft'], weight: 10 },
-  { type: 'robbery', subTypes: ['Armed Robbery', 'Highway Robbery', 'Bank Robbery', 'Jewelry Store Robbery'], weight: 6 },
-  { type: 'murder', subTypes: ['Homicide', 'Contract Killing', 'Honour Killing', 'Dowry Death'], weight: 4 },
-  { type: 'kidnapping', subTypes: ['Kidnapping for Ransom', 'Child Abduction', 'Elopement'], weight: 3 },
-  { type: 'drug_offense', subTypes: ['Drug Possession', 'Drug Trafficking', 'Ganja Cultivation', 'Synthetic Drug Manufacturing'], weight: 4 },
-  { type: 'domestic_violence', subTypes: ['Dowry Harassment', 'Physical Abuse', 'Cruelty by Husband'], weight: 3 },
-];
-
-const districtStations: Record<string, string[]> = {
-  "Bengaluru Urban": ["Cubbon Park PS", "Indiranagar PS", "Koramangala PS", "Whitefield PS", "Electronic City PS", "Jayanagar PS", "Malleshwaram PS", "Yelahanka PS", "HSR Layout PS", "Marathahalli PS", "JP Nagar PS", "Basavanagudi PS"],
-  "Mysuru": ["Devaraja PS", "Jayalakshmipuram PS", "Nazarbad PS", "Udayagiri PS", "Vijayanagar PS", "Kuvempunagar PS"],
-  "Belagavi": ["Market PS", "Tilakwadi PS", "Camp PS", "Shahapur PS", "Udyambag PS"],
-  "Kalaburagi": ["University PS", "Maktampur PS", "Brahmapur PS", "Jewargi PS"],
-  "Ballari": ["Town PS", "Gandhinagar PS", "Cowl Bazaar PS", "Industrial Area PS"],
-  "Dharwad": ["Dharwad PS", "Hubli PS", "Keshwapur PS", "Vidyanagar PS"],
-  "Dakshina Kannada": ["Mangaluru North PS", "Mangaluru South PS", "Surathkal PS", "Bantwal PS", "Puttur PS"],
-  "Tumakuru": ["Town PS", "Kyathasandra PS", "Sira PS", "Tiptur PS"],
-  "Raichur": ["Town PS", "Manvi PS", "Sindhanur PS", "Devadurga PS"],
-  "Hassan": ["Town PS", "Salagame PS", "Arsikere PS", "Belur PS"],
-  "Mandya": ["Town PS", "Maddur PS", "Srirangapatna PS", "Nagamangala PS"],
-  "Davangere": ["Town PS", "Vidyanagar PS", "Harihara PS", "Honnali PS"],
-  "Chitradurga": ["Town PS", "Holalkere PS", "Challakere PS", "Hiriyur PS"],
-  "Shimoga": ["Town PS", "Bhadravati PS", "Sagar PS", "Tirthahalli PS"],
-  "Udupi": ["Town PS", "Kundapura PS", "Karkala PS", "Brahmavar PS"],
-  "Chikkamagaluru": ["Town PS", "Kadur PS", "Tarikere PS", "Mudigere PS"],
-  "Kodagu": ["Madikeri PS", "Virajpet PS", "Somwarpet PS"],
-  "Haveri": ["Town PS", "Ranebennur PS", "Byadagi PS", "Savanur PS"],
-  "Gadag": ["Town PS", "Nargund PS", "Ron PS", "Mundargi PS"],
-  "Vijayapura": ["Town PS", "Indi PS", "Muddebihal PS", "Sindagi PS"],
-  "Bagalkote": ["Town PS", "Badami PS", "Jamkhandi PS", "Mudhol PS"],
-  "Bidar": ["Town PS", "Basavakalyan PS", "Humnabad PS", "Aurad PS"],
-  "Koppal": ["Town PS", "Gangavati PS", "Kushtagi PS", "Yelburga PS"],
-  "Chamarajanagara": ["Town PS", "Gundlupet PS", "Kollegal PS", "Yelandur PS"],
-  "Kolar": ["Town PS", "KGF PS", "Mulbagal PS", "Bangarpet PS"],
-  "Chikballapura": ["Town PS", "Bagepalli PS", "Sidlaghatta PS", "Gowribidanur PS"],
-  "Ramanagara": ["Town PS", "Channapatna PS", "Kanakapura PS", "Magadi PS"],
-  "Uttara Kannada": ["Karwar PS", "Sirsi PS", "Kumta PS", "Ankola PS"],
-  "Yadgir": ["Town PS", "Shorapur PS", "Shahpur PS", "Gurumitkal PS"],
-  "Vijayanagara": ["Hosapete PS", "Hagaribommanahalli PS", "Kotturu PS"],
-  "Bengaluru Rural": ["Devanahalli PS", "Doddaballapura PS", "Hosakote PS", "Nelamangala PS"],
-};
-
 // Seeded random number generator for reproducibility
 function seededRandom(seed: number): () => number {
   let s = seed;
@@ -81,73 +34,27 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-function generateCrimeRecords(): CrimeRecord[] {
-  const rng = seededRandom(42);
+// Clustering strategy: Define 3-5 "hotspot" centers within each district
+// and generate points around those centers using Gaussian distribution.
+function randomGaussian(rng: () => number, mean: number, stdev: number): number {
+  let u = 1 - rng(); 
+  let v = rng();
+  let z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  return z * stdev + mean;
+}
+
+function generateClusteredRecords(): CrimeRecord[] {
+  const rng = seededRandom(101);
   const records: CrimeRecord[] = [];
-  const districtNames = Object.keys(districtStations);
 
-  // Build weighted type selection
-  const weightedTypes: typeof crimeTypes = [];
-  for (const ct of crimeTypes) {
-    for (let i = 0; i < ct.weight; i++) {
-      weightedTypes.push(ct);
-    }
-  }
-
-  // District center coords for generating nearby crime locations
-  const districtCoords: Record<string, [number, number]> = {
-    "Bengaluru Urban": [12.9716, 77.5946],
-    "Bengaluru Rural": [13.14, 77.23],
-    "Mysuru": [12.2958, 76.6394],
-    "Belagavi": [15.8497, 74.4977],
-    "Kalaburagi": [17.3297, 76.8343],
-    "Ballari": [15.1394, 76.9214],
-    "Dharwad": [15.4589, 75.0078],
-    "Dakshina Kannada": [12.8438, 75.0369],
-    "Tumakuru": [13.3379, 77.1173],
-    "Raichur": [16.212, 77.3439],
-    "Hassan": [13.0068, 76.0996],
-    "Mandya": [12.5242, 76.8958],
-    "Davangere": [14.4644, 75.9218],
-    "Chitradurga": [14.2251, 76.398],
-    "Shimoga": [13.9299, 75.5681],
-    "Udupi": [13.3389, 74.7451],
-    "Chikkamagaluru": [13.3161, 75.772],
-    "Kodagu": [12.4244, 75.7382],
-    "Haveri": [14.7951, 75.3991],
-    "Gadag": [15.4166, 75.6297],
-    "Vijayapura": [16.8302, 75.71],
-    "Bagalkote": [16.1691, 75.6615],
-    "Bidar": [17.9104, 77.5199],
-    "Koppal": [15.3547, 76.1551],
-    "Chamarajanagara": [11.9261, 76.9437],
-    "Kolar": [13.136, 78.1292],
-    "Chikballapura": [13.4355, 77.7315],
-    "Ramanagara": [12.7159, 77.2813],
-    "Uttara Kannada": [14.6553, 74.8357],
-    "Yadgir": [16.77, 77.138],
-    "Vijayanagara": [15.335, 76.462],
+  const districtStations: Record<string, string[]> = {
+    "Bengaluru City": ["Cubbon Park PS", "Indiranagar PS", "Koramangala PS", "Whitefield PS", "Electronic City PS"],
+    "Bengaluru Dist": ["Devanahalli PS", "Hosakote PS", "Nelamangala PS"],
+    "Mysuru City": ["Devaraja PS", "Jayalakshmipuram PS", "Nazarbad PS"],
+    "Hubballi Dharwad City": ["Hubli PS", "Dharwad PS"],
+    "Mangaluru City": ["Mangaluru North PS", "Surathkal PS"]
   };
 
-  // District weights (more crimes in urban areas)
-  const districtWeights: Record<string, number> = {
-    "Bengaluru Urban": 30, "Mysuru": 10, "Belagavi": 8, "Kalaburagi": 7,
-    "Ballari": 5, "Dharwad": 5, "Dakshina Kannada": 4, "Davangere": 4,
-    "Tumakuru": 3, "Raichur": 3, "Vijayapura": 3, "Bagalkote": 2,
-    "Bidar": 2, "Mandya": 2, "Hassan": 2, "Chitradurga": 2,
-    "Shimoga": 2, "Kolar": 2, "Haveri": 2, "Gadag": 1,
-    "Koppal": 1, "Chamarajanagara": 1, "Udupi": 1, "Chikkamagaluru": 1,
-    "Kodagu": 1, "Chikballapura": 1, "Ramanagara": 1, "Uttara Kannada": 1,
-    "Yadgir": 1, "Vijayanagara": 1, "Bengaluru Rural": 1,
-  };
-
-  const weightedDistricts: string[] = [];
-  for (const [d, w] of Object.entries(districtWeights)) {
-    for (let i = 0; i < w; i++) weightedDistricts.push(d);
-  }
-
-  const severities: Severity[] = ['low', 'medium', 'high', 'critical'];
-  const severityWeights = [30, 40, 20, 10];
   const statuses: CrimeStatus[] = ['reported', 'investigating', 'arrested', 'chargesheeted', 'closed', 'acquitted'];
   const statusWeights = [15, 25, 20, 15, 20, 5];
 
@@ -161,55 +68,67 @@ function generateCrimeRecords(): CrimeRecord[] {
     return items[items.length - 1];
   }
 
-  for (let i = 0; i < 5000; i++) {
-    const ct = weightedTypes[Math.floor(rng() * weightedTypes.length)];
-    const district = weightedDistricts[Math.floor(rng() * weightedDistricts.length)];
-    const stations = districtStations[district] || ["Town PS"];
-    const station = stations[Math.floor(rng() * stations.length)];
-    const coords = districtCoords[district] || [13.0, 76.0];
+  // To keep UI performant, we scale down the exact points by a factor, e.g., 1 point = 5 crimes
+  const scaleFactor = 5; 
 
-    // Generate date in last 24 months
-    const monthsAgo = Math.floor(rng() * 24);
-    const day = Math.floor(rng() * 28) + 1;
-    const date = new Date(2026, 5 - monthsAgo, day);
-    const dateStr = date.toISOString().split('T')[0];
-    const hour = Math.floor(rng() * 24);
-    const minute = Math.floor(rng() * 60);
-    const timeStr = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+  districtCrimesData.forEach((dData: any) => {
+    const matchedDistrict = districts.find(d => d.name === dData.name);
+    if (!matchedDistrict) return;
 
-    // Offset location randomly within district
-    const latOffset = (rng() - 0.5) * 0.3;
-    const lngOffset = (rng() - 0.5) * 0.3;
+    const numPoints = Math.ceil(dData.totalCrimes / scaleFactor);
+    if (numPoints === 0) return;
 
-    const subType = ct.subTypes[Math.floor(rng() * ct.subTypes.length)];
-    const severity = weightedPick(severities, severityWeights);
-    const status = weightedPick(statuses, statusWeights);
+    // Create 3 hotspots per district
+    const hotspots = Array.from({ length: 3 }).map(() => ({
+      lat: matchedDistrict.lat + (rng() - 0.5) * 0.2,
+      lng: matchedDistrict.lng + (rng() - 0.5) * 0.2,
+      weight: rng()
+    }));
 
-    records.push({
-      id: `CR-${String(2026).slice(2)}${String(i + 1).padStart(5, '0')}`,
-      type: ct.type,
-      subType,
-      title: `${subType} in ${district}`,
-      description: `${subType} reported at ${station}, ${district}. Case under ${status}.`,
-      date: dateStr,
-      time: timeStr,
-      lat: coords[0] + latOffset,
-      lng: coords[1] + lngOffset,
-      district,
-      policeStation: station,
-      severity,
-      status,
-      suspectCount: Math.floor(rng() * 4) + (status === 'arrested' ? 1 : 0),
-      victimCount: Math.floor(rng() * 3) + 1,
-      fir_number: `FIR/${date.getFullYear()}/${String(Math.floor(rng() * 9999) + 1).padStart(4, '0')}`,
-      value_involved: ct.type === 'fraud' || ct.type === 'cybercrime' || ct.type === 'robbery' ? Math.floor(rng() * 5000000) + 10000 : undefined,
-    });
-  }
+    for (let i = 0; i < numPoints; i++) {
+      // Pick a hotspot
+      const hotspot = weightedPick(hotspots, hotspots.map(h => h.weight));
+      
+      // Cluster tightly around hotspot (stddev ~ 0.02 degrees ~ 2km)
+      const lat = randomGaussian(rng, hotspot.lat, 0.02);
+      const lng = randomGaussian(rng, hotspot.lng, 0.02);
+
+      const stations = districtStations[dData.name] || ["Town PS", "Rural PS"];
+      const station = stations[Math.floor(rng() * stations.length)];
+
+      const date = new Date(2024, Math.floor(rng() * 12), Math.floor(rng() * 28) + 1);
+      const severity = rng() > 0.8 ? 'critical' : rng() > 0.5 ? 'high' : 'medium';
+      
+      let type: CrimeType = 'theft';
+      if (rng() > 0.9) type = 'murder';
+      else if (rng() > 0.8) type = 'cybercrime';
+      else if (rng() > 0.7) type = 'assault';
+
+      records.push({
+        id: `CR-24-${String(records.length + 1).padStart(5, '0')}`,
+        type,
+        subType: type === 'murder' ? 'Homicide' : type === 'cybercrime' ? 'Online Fraud' : 'General Theft',
+        title: `${type} reported in ${dData.name}`,
+        description: `Case reported at ${station}. Intelligence derived from 2024 CSV data.`,
+        date: date.toISOString().split('T')[0],
+        time: `${String(Math.floor(rng()*24)).padStart(2,'0')}:00`,
+        lat,
+        lng,
+        district: dData.name,
+        policeStation: station,
+        severity,
+        status: weightedPick(statuses, statusWeights),
+        suspectCount: Math.floor(rng() * 3),
+        victimCount: 1,
+        fir_number: `FIR/2024/${String(Math.floor(rng() * 9999) + 1).padStart(4, '0')}`
+      });
+    }
+  });
 
   return records;
 }
 
-export const crimeRecords = generateCrimeRecords();
+export const crimeRecords = generateClusteredRecords();
 
 // Aggregation helpers
 export function getCrimesByType(records: CrimeRecord[]): Record<CrimeType, number> {
